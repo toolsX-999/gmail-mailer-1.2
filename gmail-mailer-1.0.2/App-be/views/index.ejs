@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Beer Mailer Pro (Multi-Sender)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <style>
+        :root {
+            --panel-bg: rgba(255, 255, 255, 0.06);
+            --card-bg: rgba(255, 255, 255, 0.04);
+            --accent: #ffd966;
+        }
+
+        body {
+            background-color: #0b6623;
+            color: #fff;
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        }
+
+        .page-title {
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+
+        .card-pro {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            border-radius: 12px;
+        }
+
+        .panel-pro {
+            background: var(--panel-bg);
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        label.form-label {
+            color: #e6f7e6;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .form-control, .form-select {
+            background-color: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: #fff;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 0.2rem rgba(255, 217, 102, 0.25);
+        }
+
+        #editor {
+            background-color: #ffffff;
+            color: #111;
+            min-height: 200px;
+        }
+
+        .ql-toolbar {
+            border-radius: 8px 8px 0 0;
+            background-color: #f8f9fa;
+        }
+
+        .ql-container {
+            border-radius: 0 0 8px 8px;
+            border-top: none;
+        }
+
+        #statusBox {
+            background-color: #ffffff;
+            color: #111;
+            border-radius: 8px;
+            padding: 12px;
+            overflow-y: auto;
+            max-height: 1500px;
+            /* min-height: 200px; */
+            font-size: 0.9rem;
+            line-height: 1.5;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-line {
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            margin-bottom: 4px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .status-line:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .status-sent {
+            border-left: 3px solid #28a745;
+        }
+
+        .status-failed {
+            border-left: 3px solid #dc3545;
+        }
+
+        .status-info {
+            border-left: 3px solid #17a2b8;
+        }
+
+        .status-warning {
+            border-left: 3px solid #ffc107;
+        }
+
+        .badge-soft {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .progress-container {
+            position: sticky;
+            top: 0;
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px 8px 0 0;
+            border-bottom: 2px solid #e9ecef;
+            z-index: 10;
+        }
+
+        .file-preview {
+            display: inline-block;
+            margin: 5px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .email-counter {
+            font-size: 0.85rem;
+            color: #e6f7e6;
+            margin-top: 5px;
+        }
+
+        .alert-custom {
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .connection-status {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .connection-status.connected {
+            background-color: #28a745;
+        }
+
+        .connection-status.disconnected {
+            background-color: #dc3545;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @media (max-width: 768px) {
+            #statusBox {
+                max-height: 300px;
+                min-height: 150px;
+            }
+
+            .panel-pro {
+                padding: 10px;
+            }
+
+            .page-title {
+                font-size: 1.5rem;
+            }
+        }
+
+        .spinner-border-sm {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        .limit-exceeded {
+            color: #dc3545 !important;
+            font-weight: bold;
+        }
+
+        .limit-warning {
+            color: #ffc107 !important;
+        }
+
+        .limit-ok {
+            color: #28a745 !important;
+        }
+    </style>
+</head>
+
+<body class="p-3 p-md-4">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+            <div class="mb-2 mb-md-0">
+                <h3 class="page-title mb-0">Beer Mailer Pro 🍺</h3>
+                <small class="">eMail Marketing Advanced - ByPass AntiSpam Bot</small>
+            </div>
+            <div>
+                <span class="badge badge-soft px-3 py-2">Pro Plan ($30/Month)</span>
+            </div>
+        </div>
+
+        <!-- Alert messages -->
+        <div id="alertContainer"></div>
+
+        <div class="row g-3 g-md-4">
+            <div class="col-lg-8">
+                <div class="card-pro p-3">
+                    <form id="mailForm" enctype="multipart/form-data" class="row g-3">
+                        <!-- Sender Accounts -->
+                        <div class="col-12">
+                            <div class="panel-pro">
+                                <h6 class="mb-2">📧 Sender Accounts (up to 5)</h6>
+                                <p class="small text-muted mb-3">Each account can send to 490 recipients</p>
+                                <div class="row g-2">
+                                    <% for(let i=1; i <=5; i++) { %>
+                                        <div class="col-12 col-md-6">
+                                            <input type="email" name="gmail<%= i %>" class="form-control form-control-sm mb-1 sender-email"
+                                                placeholder="Gmail <%= i %>" />
+                                            <input type="password" name="pass<%= i %>" class="form-control form-control-sm mb-2 sender-pass"
+                                                placeholder="App Password <%= i %>" />
+                                        </div>
+                                    <% } %>
+                                </div>
+                                <div id="accountInfo" class="alert alert-info alert-custom d-none mt-2">
+                                    <small><strong>Info:</strong> <span id="accountInfoText"></span></small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Email Recipients -->
+                        <div class="col-12">
+                            <div class="panel-pro">
+                                <label class="form-label">📨 Recipient Emails</label>
+                                <p class="small text-muted mb-2">Paste emails (comma or line-separated) OR upload CSV file</p>
+                                
+                                <textarea name="emails" id="emailsInput" class="form-control mb-2" rows="4" 
+                                    placeholder="user1@example.com, user2@example.com&#10;or paste one email per line"></textarea>
+                                
+                                <div class="email-counter mb-2">
+                                    <span id="emailCount">0</span> emails entered | 
+                                    Maximum: <span id="maxEmails">0</span> emails allowed
+                                </div>
+
+                                <!-- CSV Upload Button -->
+                                <div class="mt-2">
+                                    <label class="form-label">Or Upload CSV File with Emails</label>
+                                    <div class="input-group">
+                                        <input type="file" name="csvFile" id="csvFileInput" accept=".csv,.txt" class="form-control" />
+                                        <button type="button" class="btn btn-outline-light" id="clearCSVBtn" style="display: none;">
+                                            Clear CSV
+                                        </button>
+                                    </div>
+                                    <small class="text-muted d-block mt-1">Upload a .csv file with one email per row or column</small>
+                                    <div id="csvFilePreview" class="mt-2"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Email Details -->
+                        <div class="col-md-6">
+                            <div class="panel-pro">
+                                <label class="form-label">Subject</label>
+                                <input type="text" name="subject" id="subjectInput" class="form-control" 
+                                    placeholder="Email subject" required />
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="panel-pro">
+                                <label class="form-label">Sender Name</label>
+                                <input type="text" name="senderName" class="form-control"
+                                    placeholder="Your Company Name (optional)" />
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="panel-pro">
+                                <label class="form-label">Reply To (optional)</label>
+                                <input type="email" name="replyTo" class="form-control"
+                                    placeholder="reply@example.com" />
+                            </div>
+                        </div>
+
+                        <!-- Message Editor -->
+                        <div class="col-12">
+                            <div class="panel-pro">
+                                <label class="form-label">Message Body</label>
+                                <p class="small text-muted mb-2">Use text formatting only - DO NOT paste images in the editor (use attachments instead)</p>
+                                <div id="editor"></div>
+                                <input type="hidden" name="message" id="message">
+                            </div>
+                        </div>
+
+                        <!-- Attachments -->
+                        <div class="col-12">
+                            <div class="panel-pro">
+                                <label class="form-label">📎 Email Attachments (optional)</label>
+                                <p class="small text-muted mb-2">Upload up to 10 files, max 25MB total (PDF, DOC, XLS, images)</p>
+                                <input type="file" name="attachments" id="attachmentsInput" multiple 
+                                    class="form-control" 
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.zip,.txt" />
+                                <div id="attachmentPreview" class="mt-2"></div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="col-12">
+                            <button type="submit" id="sendBtn" class="btn btn-warning w-100 fw-bold">
+                                <span id="sendBtnText">🚀 Start Sending Campaign</span>
+                                <span id="sendBtnSpinner" class="d-none">
+                                    <span class="spinner-border spinner-border-sm" role="status"></span>
+                                    Sending...
+                                </span>
+                            </button>
+                        </div>
+                        <div class="col-12">
+                            <button type="button" id="stopBtn" class="btn btn-danger w-100 fw-bold" disabled>
+                                🛑 Stop Sending
+                            </button>
+                        </div>
+                        <div class="col-12">
+                            <button type="button" id="pauseBtn" class="btn btn-outline-light w-100 fw-bold" disabled>
+                                ⏸️ Pause Sending
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Status Panel -->
+            <div class="col-lg-4">
+                <div class="card-pro p-3 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0">📊 Live Campaign Status</h6>
+                        <small class="text-muted">
+                            <span class="connection-status disconnected" id="connectionStatus"></span>
+                            <span id="connectionText">Connecting...</span>
+                        </small>
+                    </div>
+
+                    <div id="statusBox" class="flex-grow-1">
+                        <div class="text-center text-muted py-5">
+                            <p>🎯 Ready to send emails</p>
+                            <small>Status updates will appear here in real-time</small>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 text-center">
+                        <small class="text-muted">Live updates via resilient polling</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quill Editor -->
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+    
+    <script>
+        // Initialize Quill editor with limited toolbar (no image paste)
+        const quill = new Quill('#editor', {
+            theme: 'snow',
+            modules: {
+                toolbar: [
+                    [{ 'header': [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline', 'strike'],
+                    ['link'],
+                    [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                    [{ 'color': [] }, { 'background': [] }],
+                    [{ 'align': [] }],
+                    ['clean']
+                ]
+            }
+        });
+
+        // Prevent image paste in editor
+        quill.root.addEventListener('paste', (e) => {
+            const clipboardData = e.clipboardData || window.clipboardData;
+            const items = clipboardData.items;
+            
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    e.preventDefault();
+                    showAlert('warning', 'Image pasting is disabled. Please use the attachments section to upload images.');
+                    return false;
+                }
+            }
+        });
+
+        // Constants
+        const EMAILS_PER_ACCOUNT = 490;
+        let currentSessionId = null;
+        let pollingInterval = null;
+        let lastPollTimestamp = 0;
+        let consecutiveErrors = 0;
+        const POLL_INTERVAL = 2000; // Poll every 2 seconds (shared hosting friendly)
+        const MAX_CONSECUTIVE_ERRORS = 10; // Allow 10 errors before showing warning
+
+        // DOM Elements
+        const emailsInput = document.getElementById('emailsInput');
+        const csvFileInput = document.getElementById('csvFileInput');
+        const clearCSVBtn = document.getElementById('clearCSVBtn');
+        const csvFilePreview = document.getElementById('csvFilePreview');
+        const emailCount = document.getElementById('emailCount');
+        const maxEmails = document.getElementById('maxEmails');
+        const accountInfo = document.getElementById('accountInfo');
+        const accountInfoText = document.getElementById('accountInfoText');
+        const attachmentsInput = document.getElementById('attachmentsInput');
+        const attachmentPreview = document.getElementById('attachmentPreview');
+        const sendBtn = document.getElementById('sendBtn');
+        const sendBtnText = document.getElementById('sendBtnText');
+        const sendBtnSpinner = document.getElementById('sendBtnSpinner');
+        const stopBtn = document.getElementById('stopBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const statusBox = document.getElementById('statusBox');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const connectionText = document.getElementById('connectionText');
+        const alertContainer = document.getElementById('alertContainer');
+        const mailForm = document.getElementById('mailForm');
+
+        // CSV Upload handling (button only, no drag-drop to prevent crashes)
+        csvFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                
+                // Check if emails are already pasted
+                if (emailsInput.value.trim()) {
+                    showAlert('warning', 'You have already pasted emails. Please clear the email text area before uploading a CSV file.');
+                    csvFileInput.value = '';
+                    return;
+                }
+                
+                // Validate file type
+                if (!file.name.toLowerCase().endsWith('.csv') && !file.name.toLowerCase().endsWith('.txt')) {
+                    showAlert('danger', 'Please upload a .csv or .txt file');
+                    csvFileInput.value = '';
+                    return;
+                }
+                
+                csvFilePreview.innerHTML = `
+                    <div class="alert alert-success alert-custom">
+                        <strong>CSV File Selected:</strong> ${escapeHtml(file.name)} (${(file.size / 1024).toFixed(2)} KB)
+                        <br><small class="text-muted">Email text area is now disabled</small>
+                    </div>
+                `;
+                clearCSVBtn.style.display = 'inline-block';
+                
+                // Disable email text area when CSV is uploaded
+                emailsInput.disabled = true;
+                emailsInput.placeholder = 'CSV file uploaded - text input disabled';
+                
+                updateEmailCount();
+            }
+        });
+
+        clearCSVBtn.addEventListener('click', () => {
+            csvFileInput.value = '';
+            csvFilePreview.innerHTML = '';
+            clearCSVBtn.style.display = 'none';
+            
+            // Re-enable email text area
+            emailsInput.disabled = false;
+            emailsInput.placeholder = 'user1@example.com, user2@example.com\nor paste one email per line';
+            
+            updateEmailCount();
+        });
+
+        // Attachment preview with size validation
+        attachmentsInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length > 0) {
+                const totalSize = files.reduce((sum, f) => sum + f.size, 0);
+                const totalMB = (totalSize / (1024 * 1024)).toFixed(2);
+                
+                if (files.length > 10) {
+                    showAlert('danger', 'Maximum 10 attachment files allowed');
+                    attachmentsInput.value = '';
+                    attachmentPreview.innerHTML = '';
+                    return;
+                }
+                
+                if (totalSize > 25 * 1024 * 1024) {
+                    showAlert('danger', `Total attachment size (${totalMB}MB) exceeds Gmail's 25MB limit. Please remove some files.`);
+                    attachmentsInput.value = '';
+                    attachmentPreview.innerHTML = '';
+                    return;
+                }
+                
+                attachmentPreview.innerHTML = `
+                    <div class="alert alert-info alert-custom">
+                        <strong>${files.length} file(s) selected</strong> (${totalMB} MB total)
+                        <div class="mt-1">
+                            ${files.map(f => `<div class="file-preview">${escapeHtml(f.name)} (${(f.size / 1024).toFixed(1)} KB)</div>`).join('')}
+                        </div>
+                    </div>
+                `;
+                
+                if (totalSize > 20 * 1024 * 1024) {
+                    showAlert('warning', `Approaching Gmail's 25MB limit (${totalMB}MB used)`);
+                }
+            } else {
+                attachmentPreview.innerHTML = '';
+            }
+        });
+
+        // Count emails and validate limits
+        function updateEmailCount() {
+            const emailText = emailsInput.value;
+            const emails = emailText.split(/[,;\n\s]+/).filter(e => e.trim());
+            const csvFile = csvFileInput.files.length > 0;
+            
+            // Count sender accounts
+            let accountCount = 0;
+            const senderEmails = document.querySelectorAll('.sender-email');
+            const senderPasses = document.querySelectorAll('.sender-pass');
+            
+            for (let i = 0; i < 5; i++) {
+                const email = senderEmails[i].value.trim();
+                const pass = senderPasses[i].value.trim();
+                if (email && pass) accountCount++;
+            }
+            
+            const maxAllowed = EMAILS_PER_ACCOUNT * Math.max(1, accountCount);
+            maxEmails.textContent = maxAllowed;
+            
+            // Update count display
+            if (csvFile) {
+                emailCount.textContent = emails.length + ' + CSV file';
+                emailCount.className = 'email-counter';
+            } else {
+                emailCount.textContent = emails.length;
+                
+                // Color code based on limit
+                if (emails.length > maxAllowed) {
+                    emailCount.classList.add('limit-exceeded');
+                } else if (emails.length > maxAllowed * 0.9) {
+                    emailCount.classList.add('limit-warning');
+                } else {
+                    emailCount.classList.add('limit-ok');
+                }
+            }
+            
+            if (accountCount > 0) {
+                accountInfo.classList.remove('d-none');
+                accountInfoText.textContent = `${accountCount} account(s) configured. You can send to ${maxAllowed} recipients (${EMAILS_PER_ACCOUNT} per account).`;
+            } else {
+                accountInfo.classList.add('d-none');
+            }
+        }
+
+        // Monitor all sender account inputs
+        document.querySelectorAll('.sender-email, .sender-pass').forEach(input => {
+            input.addEventListener('input', updateEmailCount);
+        });
+
+        // Monitor email input and disable CSV upload if emails are pasted
+        emailsInput.addEventListener('input', (e) => {
+            const hasText = e.target.value.trim().length > 0;
+            
+            if (hasText) {
+                // Disable CSV upload when emails are pasted
+                csvFileInput.disabled = true;
+                if (!csvFileInput.parentElement.querySelector('.text-muted')) {
+                    const warningText = document.createElement('small');
+                    warningText.className = 'text-warning d-block mt-1';
+                    warningText.textContent = '⚠️ CSV upload disabled - clear email text to enable';
+                    csvFileInput.parentElement.appendChild(warningText);
+                }
+            } else {
+                // Re-enable CSV upload when email text is cleared
+                csvFileInput.disabled = false;
+                const warningText = csvFileInput.parentElement.querySelector('.text-warning');
+                if (warningText) {
+                    warningText.remove();
+                }
+            }
+            
+            updateEmailCount();
+        });
+
+        // Initialize counts
+        updateEmailCount();
+
+        // Show alert message
+        function showAlert(type, message) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-custom alert-dismissible fade show`;
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            alertContainer.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 10000);
+        }
+
+        // Form submission with validation
+        mailForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Get message HTML from Quill (text only, no images)
+            document.getElementById('message').value = quill.root.innerHTML;
+            
+            // Pre-validate before sending
+            const emailText = emailsInput.value.trim();
+            const csvFile = csvFileInput.files.length > 0;
+            const pastedEmails = emailText.split(/[,;\n\s]+/).filter(e => e.trim()).length;
+            
+            // Prevent both paste and upload
+            if (emailText && csvFile) {
+                showAlert('danger', 'Please use either pasted emails OR CSV upload, not both at the same time.');
+                return;
+            }
+            
+            // Count accounts
+            let accountCount = 0;
+            const senderEmails = document.querySelectorAll('.sender-email');
+            const senderPasses = document.querySelectorAll('.sender-pass');
+            
+            for (let i = 0; i < 5; i++) {
+                const email = senderEmails[i].value.trim();
+                const pass = senderPasses[i].value.trim();
+                if (email && pass) accountCount++;
+            }
+            
+            if (accountCount === 0) {
+                showAlert('danger', 'Please add at least one Gmail account with app password');
+                return;
+            }
+            
+            const maxAllowed = EMAILS_PER_ACCOUNT * accountCount;
+            
+            // Check if at least one source is provided
+            if (!csvFile && pastedEmails === 0) {
+                showAlert('danger', 'Please enter email addresses or upload a CSV file');
+                return;
+            }
+            
+            // Check pasted emails against limit (CSV will be validated server-side)
+            if (emailText && pastedEmails > maxAllowed) {
+                showAlert('danger', `You entered ${pastedEmails} emails, but the limit is ${maxAllowed} with ${accountCount} account(s). Please reduce the number of emails.`);
+                return;
+            }
+            
+            // Disable button
+            sendBtn.disabled = true;
+            sendBtnText.classList.add('d-none');
+            sendBtnSpinner.classList.remove('d-none');
+            
+            // Clear status box
+            statusBox.innerHTML = '';
+            
+            try {
+                const formData = new FormData(mailForm);
+                
+                const response = await fetch('/send', {
+                    method: 'POST',
+                    body: formData,
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    currentSessionId = result.sessionId;
+                    showAlert('success', `Campaign started! Sending to ${result.totalEmails} recipient(s) using ${result.accounts} account(s).`);
+                    appendStatus('info', `📤 Campaign initiated: ${result.totalEmails} emails queued`);
+                    stopBtn.disabled = false;
+                    pauseBtn.disabled = false;
+                    pauseBtn.textContent = '⏸️ Pause Sending';
+                    
+                    // Start polling for updates (shared hosting compatible)
+                    startPolling(result.sessionId);
+                } else {
+                    showAlert('danger', `Error: ${result.error}`);
+                    appendStatus('failed', `❌ ${result.error}`);
+                    enableSendButton();
+                }
+            } catch (err) {
+                console.error('Submit error:', err);
+                showAlert('danger', `Network error: ${err.message}`);
+                appendStatus('failed', `❌ Network error: ${err.message}`);
+                enableSendButton();
+            }
+        });
+
+        function enableSendButton() {
+            sendBtn.disabled = false;
+            sendBtnText.classList.remove('d-none');
+            sendBtnSpinner.classList.add('d-none');
+            stopBtn.disabled = true;
+            pauseBtn.disabled = true;
+        }
+
+        stopBtn.addEventListener('click', async () => {
+            if (!currentSessionId) return;
+
+            const confirmed = window.confirm('Stop this campaign now? This will halt sending immediately.');
+            if (!confirmed) return;
+
+            stopBtn.disabled = true;
+            appendStatus('warning', '🛑 Stopping campaign...');
+
+            try {
+                const response = await fetch(`/stop/${currentSessionId}`, { method: 'POST' });
+                const result = await response.json();
+
+                if (!result.success) {
+                    showAlert('warning', result.error || 'Unable to stop campaign');
+                }
+            } catch (err) {
+                showAlert('warning', `Stop request failed: ${err.message}`);
+            }
+        });
+
+        pauseBtn.addEventListener('click', async () => {
+            if (!currentSessionId) return;
+
+            const isPaused = pauseBtn.textContent.includes('Resume');
+            pauseBtn.disabled = true;
+
+            try {
+                const endpoint = isPaused ? 'resume' : 'pause';
+                const response = await fetch(`/${endpoint}/${currentSessionId}`, { method: 'POST' });
+                const result = await response.json();
+
+                if (!result.success) {
+                    showAlert('warning', result.error || 'Unable to update campaign state');
+                } else {
+                    pauseBtn.textContent = isPaused ? '⏸️ Pause Sending' : '▶️ Resume Sending';
+                }
+            } catch (err) {
+                showAlert('warning', `Request failed: ${err.message}`);
+            } finally {
+                pauseBtn.disabled = false;
+            }
+        });
+
+        // Append status message
+        function appendStatus(type, message) {
+            const div = document.createElement('div');
+            div.className = `status-line status-${type}`;
+            div.innerHTML = `<small>${escapeHtml(message)}</small>`;
+            statusBox.appendChild(div);
+            statusBox.scrollTop = statusBox.scrollHeight;
+        }
+
+        // HTML escape function
+        function escapeHtml(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Polling-based updates (shared hosting compatible)
+        function startPolling(sessionId) {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+            }
+            
+            currentSessionId = sessionId;
+            lastPollTimestamp = 0; // Start from beginning to get all messages
+            
+            connectionStatus.classList.remove('disconnected');
+            connectionStatus.classList.add('connected');
+            connectionText.textContent = 'Monitoring';
+            
+            console.log('Starting polling for session:', sessionId);
+            
+            // Poll immediately
+            pollForUpdates();
+            
+            // Then poll every 2 seconds
+            pollingInterval = setInterval(pollForUpdates, POLL_INTERVAL);
+        }
+        
+        async function pollForUpdates() {
+            if (!currentSessionId) return;
+            
+            try {
+                const response = await fetch(`/poll/${currentSessionId}?since=${lastPollTimestamp}`, {
+                    timeout: 5000 // 5 second timeout
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                // Reset error counter on successful poll
+                consecutiveErrors = 0;
+                
+                console.log('Poll response:', data);
+                
+                // Update connection status
+                connectionStatus.classList.remove('disconnected');
+                connectionStatus.classList.add('connected');
+                connectionText.textContent = 'Connected';
+                
+                // Process new messages
+                if (data.messages && data.messages.length > 0) {
+                    console.log(`Processing ${data.messages.length} new messages`);
+                    data.messages.forEach(msg => {
+                        handleMessage(msg);
+                        if (msg.timestamp) {
+                            lastPollTimestamp = Math.max(lastPollTimestamp, msg.timestamp);
+                        }
+                    });
+                }
+                
+                // Check if campaign is complete
+                if (!data.active && pollingInterval) {
+                    console.log('Campaign completed, stopping polling');
+                    clearInterval(pollingInterval);
+                    connectionText.textContent = 'Campaign Complete';
+                    enableSendButton();
+                }
+                
+            } catch (err) {
+                consecutiveErrors++;
+                console.error(`Polling error (${consecutiveErrors}/${MAX_CONSECUTIVE_ERRORS}):`, err.message);
+                
+                // Update UI but DON'T stop polling - campaign may still be running on server
+                connectionStatus.classList.remove('connected');
+                connectionStatus.classList.add('disconnected');
+                connectionText.textContent = `Reconnecting... (${consecutiveErrors})`;
+                
+                // Only show warning after many consecutive errors
+                if (consecutiveErrors === MAX_CONSECUTIVE_ERRORS) {
+                    showAlert('warning', 'Connection unstable but campaign continues on server. Updates will resume when connection improves.');
+                }
+                
+                // Continue polling - don't give up!
+                // The backend campaign is likely still running
+            }
+        }
+        
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+        }
+
+        // Handle messages from polling
+        function handleMessage(data) {
+            const { type, email, message, error, from, progress, sent, failed, total } = data;
+            
+            switch (type) {
+                case 'started':
+                    appendStatus('info', `🚀 ${message}`);
+                    break;
+                    
+                case 'sent':
+                    appendStatus('sent', `✅ Sent to ${email} via ${from} [${progress}]`);
+                    break;
+                
+                case 'info':
+                    appendStatus('info', `ℹ️ ${message}`);
+                    break;
+                    
+                case 'failed':
+                    appendStatus('failed', `❌ Failed: ${email} - ${error}`);
+                    break;
+                    
+                case 'paused':
+                    appendStatus('warning', `⏸️ ${message}`);
+                    pauseBtn.textContent = '▶️ Resume Sending';
+                    break;
+                    
+                case 'resumed':
+                    appendStatus('info', `▶️ ${message}`);
+                    pauseBtn.textContent = '⏸️ Pause Sending';
+                    break;
+                    
+                case 'completed':
+                    appendStatus('info', `🎉 ${message}`);
+                    showAlert('success', `Campaign completed! Sent: ${sent}, Failed: ${failed}`);
+                    enableSendButton();
+                    break;
+                    
+                case 'error':
+                    appendStatus('failed', `⚠️ Error: ${message || error}`);
+                    showAlert('danger', message || error);
+                    enableSendButton();
+                    break;
+                    
+                case 'warning':
+                    appendStatus('warning', `⚠️ ${message}`);
+                    break;
+                    
+                case 'cancelled':
+                    appendStatus('warning', `🛑 ${message}`);
+                    stopPolling();
+                    enableSendButton();
+                    break;
+                    
+                default:
+                    if (message) {
+                        appendStatus('info', message);
+                    }
+            }
+        }
+
+        // Initialize connection status indicator
+        connectionStatus.classList.add('disconnected');
+        connectionText.textContent = 'Ready';
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            stopPolling();
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
